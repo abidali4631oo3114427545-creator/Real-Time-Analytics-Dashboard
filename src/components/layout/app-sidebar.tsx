@@ -16,6 +16,7 @@ import {
 import { usePathname } from "next/navigation"
 import { Logo } from "@/components/icons/logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import Link from "next/link"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -33,22 +34,26 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              href="/dashboard"
+              asChild
               isActive={isActive("/dashboard")}
               tooltip="Dashboard"
             >
-              <LayoutDashboard />
-              Dashboard
+              <Link href="/dashboard">
+                <LayoutDashboard />
+                Dashboard
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              href="/dashboard/tracking"
+              asChild
               isActive={isActive("/dashboard/tracking")}
               tooltip="Tracking Script"
             >
-              <Code />
-              Tracking Script
+              <Link href="/dashboard/tracking">
+                <Code />
+                Tracking Script
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
