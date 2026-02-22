@@ -72,7 +72,7 @@ Here is the current real-time traffic data:
 Here is the historical baseline data for comparison:
 {{\njson baselineData\n}}
 
-Consider an anomaly in active users if the current count is more than {{{{anomalyThresholdStdDev}}}} standard deviations away from the baseline average (activeUsersAverage). If the baseline standard deviation (activeUsersStdDev) is 0 and there is any change in active users, consider it an anomaly.
+Consider an anomaly in active users if the current count is more than {{anomalyThresholdStdDev}} standard deviations away from the baseline average (activeUsersAverage). If the baseline standard deviation (activeUsersStdDev) is 0 and there is any change in active users, consider it an anomaly.
 Also look for significant, unexpected shifts in source/medium or country distributions compared to their averages.
 
 If an anomaly is detected, set 'isAnomalyDetected' to true, provide a brief 'anomalyDescription', and a concise 'aiExplanation'.
