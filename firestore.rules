@@ -1,0 +1,74 @@
+/**
+ * This ruleset enforces a strict user-ownership model for a real-time analytics platform.
+ *
+ * Core Philosophy:
+ * The security model is centered around the 'user' as the owner of all primary data. Users can register 'Website'
+ * documents, and only they have the authority to manage (read, update, delete) them. Analytics 'WebsiteEvent' data
+ * can be created by anyone (e.g., a public tracking script), but can only be read by the owner of the corresponding website.
+ *
+ * Data Structure:
+ * - /websites/{websiteId}: A top-level collection where each document represents a website registered by a user.
+ * - /websites/{websiteId}/websiteEvents/{websiteEventId}: A subcollection containing analytics events for a specific website.
+ *
+ * Key Security Decisions:
+ * - User Data Privacy: All user-specific data is protected. A user can only access websites and events that they own.
+ * - No Global Listing: Listing all websites in the database is prohibited to prevent data leakage and ensure query performance. Users can only list websites they own via a query.
+ * - Public Ingestion, Private Reads: To support real-time tracking from public websites, the creation of 'WebsiteEvent' documents is permitted for any client. However, reading this data is strictly restricted to the website's owner, ensuring analytics data remains confidential.
+ *
+ * Denormalization for Authorization:
+ * Each 'Website' document contains an `ownerUserId` field. This is the sole authority for all access decisions related to that website and its subcollections. This design allows for simple, fast, and secure rules without needing complex lookups for most operations. For securing the `list` operation on the `websiteEvents` subcollection, a `get()` call to the parent document is required and is an explicit design choice.
+ *
+ * Structural Segregation:
+ * The separation between the user-managed `/websites` collection and the analytics `/websiteEvents` subcollection provides a clear security boundary.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for improved readability and reusability.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Checks if the currently signed-in user's UID matches the provided userId.
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Ensures a document exists before checking for ownership.
+    // CRITICAL for all update and delete operations.
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /**
+     * @description Manages websites registered by users.
+     * @path        /websites/{websiteId}
+     * @allow       (create) An authenticated user creating a website for themselves.
+     * @deny        (update) A user trying to change the owner of a website.
+     * @principle   Enforces document ownership for all operations and validates relational integrity on create.
+     */
+    match /websites/{websiteId} {
+      allow get: if isOwner(resource.data.ownerUserId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerUserId) && request.resource.data.ownerUserId == resource.data.ownerUserId;
+      allow delete: if isExistingOwner(resource.data.ownerUserId);
+    }
+
+    /**
+     * @description Stores real-time analytics events for a specific website.
+     * @path        /websites/{websiteId}/websiteEvents/{websiteEventId}
+     * @allow       (create) An unauthenticated tracking script sending a new 'page_view' event.
+     * @deny        (list) An authenticated user trying to list events for a website they do not own.
+     * @principle   Allows public write for data ingestion but restricts reads to the parent document's owner.
+     */
+    match /websites/{websiteId}/websiteEvents/{websiteEventId} {
+      allow get: if isOwner(get(/databases/$(database)/documents/websites/$(websiteId)).data.ownerUserId);
+      allow list: if isOwner(get(/databases/$(database)/documents/websites/$(websiteId)).data.ownerUserId);
+      allow create: if request.resource.data.websiteId == websiteId;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

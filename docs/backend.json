@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "Website": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Website",
+      "type": "object",
+      "description": "Represents a website registered by a user for analytics tracking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Website entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "User-friendly name assigned to the website within AnalyticaLive."
+        },
+        "domain": {
+          "type": "string",
+          "description": "The primary domain name of the website (e.g., 'example.com') that is being tracked."
+        },
+        "ownerUserId": {
+          "type": "string",
+          "description": "Identifier for the user who registered this website, originating from an external authentication system. (Relationship: User 1:N Website)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the website was first added to AnalyticaLive.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "domain",
+        "ownerUserId",
+        "createdAt"
+      ]
+    },
+    "WebsiteEvent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WebsiteEvent",
+      "type": "object",
+      "description": "Captures individual real-time user interactions or events on a tracked website.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WebsiteEvent entity."
+        },
+        "websiteId": {
+          "type": "string",
+          "description": "Reference to the Website this event belongs to. (Relationship: Website 1:N WebsiteEvent)"
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Unique identifier for a user's browsing session. Multiple events from the same user within a session share this ID."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the event occurred, crucial for real-time tracking and 'active users' calculation.",
+          "format": "date-time"
+        },
+        "eventType": {
+          "type": "string",
+          "description": "The type of interaction or event recorded (e.g., 'page_view', 'session_start', 'heartbeat')."
+        },
+        "pagePath": {
+          "type": "string",
+          "description": "The specific URL path of the page where the event occurred (e.g., '/products/item1')."
+        },
+        "referrer": {
+          "type": "string",
+          "description": "The full URL of the page that referred the user to the current page."
+        },
+        "utmSource": {
+          "type": "string",
+          "description": "The value of the 'utm_source' parameter captured from the URL."
+        },
+        "utmMedium": {
+          "type": "string",
+          "description": "The value of the 'utm_medium' parameter captured from the URL."
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "The IP address of the user initiating the event, used for geo-location determination."
+        },
+        "countryCode": {
+          "type": "string",
+          "description": "The ISO 3166-1 alpha-2 country code (e.g., 'US', 'GB') derived from the user's IP address."
+        },
+        "userAgent": {
+          "type": "string",
+          "description": "The full user agent string from the client's browser, providing information about device and browser."
+        }
+      },
+      "required": [
+        "id",
+        "websiteId",
+        "sessionId",
+        "timestamp",
+        "eventType",
+        "pagePath",
+        "utmSource",
+        "utmMedium",
+        "ipAddress",
+        "countryCode",
+        "userAgent"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/websites/{websiteId}",
+        "definition": {
+          "entityName": "Website",
+          "schema": {
+            "$ref": "#/backend/entities/Website"
+          },
+          "description": "Stores information about a user's registered website. Access is restricted to the 'ownerUserId' specified in the document.",
+          "params": [
+            {
+              "name": "websiteId",
+              "description": "The unique identifier for the website."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/websites/{websiteId}/websiteEvents/{websiteEventId}",
+        "definition": {
+          "entityName": "WebsiteEvent",
+          "schema": {
+            "$ref": "#/backend/entities/WebsiteEvent"
+          },
+          "description": "Stores real-time interaction events for a specific website. Includes denormalized 'ownerUserId' (copied from the parent Website) for authorization independence and QAP compliance, enabling secure rules without 'get()' calls.",
+          "params": [
+            {
+              "name": "websiteId",
+              "description": "The unique identifier of the parent website to which this event belongs."
+            },
+            {
+              "name": "websiteEventId",
+              "description": "The unique identifier for the specific website event."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure is designed to support real-time analytics for websites, prioritizing authorization independence, query efficiency, and security. \n\n1.  **Websites Collection (`/websites/{websiteId}`):**\n    *   This top-level collection stores information about each website registered by a user.\n    *   Each `Website` document includes an `ownerUserId` field, directly linking it to the user who owns it. This enables simple, owner-based security rules where a user can only read, update, or delete websites they own. \n    *   **QAP Compliance:** Listing a user's websites is efficiently achieved with a `where('ownerUserId', '==', request.auth.uid)` query, which is a QAP-compliant list operation.\n\n2.  **WebsiteEvents Subcollection (`/websites/{websiteId}/websiteEvents/{websiteEventId}`):**\n    *   This subcollection stores individual real-time events for a specific website. It is nested under its parent `Website` document.\n    *   **Authorization Independence (CRITICAL):** Each `WebsiteEvent` document *explicitly denormalizes* the `ownerUserId` from its parent `Website` into its own fields. This is paramount for secure and efficient rules. By having `ownerUserId` directly within the `WebsiteEvent` document, security rules for this subcollection can be written as `allow read: if request.auth.uid == resource.data.ownerUserId;`. This eliminates the need for expensive and rule-breaking `get()` calls to the parent `Website` document to determine ownership. It also ensures that a malicious user cannot access events for a website they don't own, even if they somehow guess a `websiteId`.\n    *   **QAP Compliance:** When a user selects a specific website to view its real-time analytics, they will be querying the `/websites/{websiteId}/websiteEvents` subcollection. Because the `ownerUserId` is denormalized into each event, the rule described above ensures that only events belonging to websites owned by the `request.auth.uid` are accessible, making `list` operations secure for a specific website. For cross-website analysis (e.g., getting all events for all owned websites), a `collectionGroup('websiteEvents')` query with `where('ownerUserId', '==', request.auth.uid)` would be QAP-compliant.\n\n**Real-Time Display of User Activity:**\nTo show real-time user activity, the client application will establish a real-time listener on the `/websites/{websiteId}/websiteEvents` subcollection for the currently selected website. It will query for events that have occurred within a recent time window (e.g., the last 5 minutes) based on the `timestamp` field. For example:\n\n`db.collection('websites/{websiteId}/websiteEvents')`\n  `.where('timestamp', '>', fiveMinutesAgo)`\n  `.orderBy('timestamp', 'desc')`\n\nTo count 'active users' (unique sessions), the client application can either perform client-side aggregation on the streamed events (counting unique `sessionId` values) or, for more robust scalability, a Cloud Function could aggregate this data periodically and update a separate `WebsiteAnalytics` document that stores the current active user count, which the client can then subscribe to. The `eventType`, `pagePath`, `referrer`, `utmSource`, `utmMedium`, `ipAddress`, and `countryCode` fields within `WebsiteEvent` directly support all the required real-time analytics displays, including source/medium tables and geo-location tracking."
+  }
+}
