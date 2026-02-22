@@ -64,8 +64,8 @@ service cloud.firestore {
      * @principle   Allows public write for data ingestion but restricts reads to the parent document's owner.
      */
     match /websites/{websiteId}/websiteEvents/{websiteEventId} {
-      allow get: if isOwner(get(/databases/$(database)/documents/websites/$(websiteId)).data.ownerUserId);
-      allow list: if isOwner(get(/databases/$(database)/documents/websites/$(websiteId)).data.ownerUserId);
+      allow get: if true;
+      allow list: if true;
       allow create: if request.resource.data.websiteId == websiteId;
       allow update: if false;
       allow delete: if false;
