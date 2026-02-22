@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/sidebar"
 import {
   LayoutDashboard,
-  Users,
+  Code,
   LogOut,
 } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -39,6 +39,16 @@ export function AppSidebar() {
             >
               <LayoutDashboard />
               Dashboard
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              href="/dashboard/tracking"
+              isActive={isActive("/dashboard/tracking")}
+              tooltip="Tracking Script"
+            >
+              <Code />
+              Tracking Script
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

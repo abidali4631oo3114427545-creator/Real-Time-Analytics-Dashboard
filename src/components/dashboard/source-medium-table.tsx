@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import type { SourceMedium } from '@/lib/mock-data'
+import type { SourceMedium } from '@/lib/types'
 import { ArrowUpDown } from 'lucide-react'
 import { Button } from '../ui/button'
 

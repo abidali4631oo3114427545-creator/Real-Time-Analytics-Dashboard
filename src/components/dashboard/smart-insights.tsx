@@ -7,7 +7,8 @@ import type { AiAnomalyDetectionAndExplanationOutput } from '@/ai/flows/ai-anoma
 import { aiAnomalyDetectionAndExplanation } from '@/ai/flows/ai-anomaly-detection-and-explanation-flow';
 import type { AIGeneratedTrafficSummaryOutput } from '@/ai/flows/ai-generated-traffic-summary-flow';
 import { aiGeneratedTrafficSummary } from '@/ai/flows/ai-generated-traffic-summary-flow';
-import type { TrafficData, BaselineData } from '@/lib/mock-data';
+import type { BaselineData } from '@/lib/mock-data';
+import type { TrafficData } from '@/lib/types';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"

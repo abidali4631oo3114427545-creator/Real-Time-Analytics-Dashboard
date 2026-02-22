@@ -6,7 +6,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import type { GeoData } from '@/lib/mock-data'
+import type { GeoData } from '@/lib/types'
 
 type GeoDistributionChartProps = {
   data: GeoData[];
