@@ -3,10 +3,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { firebaseConfig } from '@/firebase/config';
 import { CodeBlock } from '@/components/dashboard/code-block';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 const TRACKING_SCRIPT = `<!-- AnalyticaLive Tracking Script -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><\/script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><\/script>
 <script>
   (function() {
     const firebaseConfig = ${JSON.stringify(firebaseConfig, null, 2)};
@@ -54,7 +55,7 @@ const TRACKING_SCRIPT = `<!-- AnalyticaLive Tracking Script -->
     });
 
   })();
-</script>`;
+<\/script>`;
 
 export default function TrackingPage() {
     return (
